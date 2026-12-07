@@ -11,7 +11,30 @@ env:
   KIND: daily
   PAIR: ${{ inputs.pair }}
 jobs:
+  prepare:
+   runs-on: ubuntu-latest
+   steps:
+     - uses: actions/checkout@v4
+     - uses: actions/setup-python@v5
+       with:
+          python-version: '3.12'
+     - name: Install CJK fonts and renderer dependencies
+       run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          python -m pip install Pillow==11.3.0 qrcode==8.2
+     - name: Load pinned football-daily poster renderer
+       run: |
+          for file in poster.py team-names.json; do
+            curl -fsSL --retry 2 "https://raw.githubusercontent.com/TiffanyX22/football-daily/39094af78933a4a987f094f47864ee0693e747bd/$file" -o "$file"
+          done
+     - run: python build.py "$KIND" "$PAIR"
+     - uses: actions/uploas-artifact@v4
+       with:
+         name: delta
+         path: delta
   publish:
+    needs: prepare
     concurrency:
       group: football-daily
       queue: max
@@ -25,21 +48,10 @@ jobs:
       id-token: write
     environment: github-pages
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/download-artifact@v4
         with:
-          python-version: '3.12'
-      - name: Install CJK fonts and renderer dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y fonts-noto-cjk
-          python -m pip install Pillow==11.3.0 qrcode==8.2
-      - name: Load pinned football-daily poster renderer
-        run: |
-          for file in poster.py team-names.json; do
-            curl -fsSL --retry 2 "https://raw.githubusercontent.com/TiffanyX22/football-daily/39094af78933a4a987f094f47864ee0693e747bd/$file" -o "$file"
-          done
-      - run: python build.py "$KIND" "$PAIR"
+          name: delta
+          path: delta
       - uses: actions/checkout@v4
         with:
           ref: main
