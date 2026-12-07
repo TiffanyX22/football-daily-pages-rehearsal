@@ -6,18 +6,16 @@ from PIL import Image, ImageDraw, ImageFont
 kind, pair = sys.argv[1:]
 out = Path('delta')
 out.mkdir(exist_ok=True)
-font = ImageFont.truetype('DejaVuSans.ttf', 60)
+
 cards = []
 for i in range(26 if kind == 'daily' else 1):
-    im = Image.new('RGB',(1920,1080))
-    draw = ImageDraw.Draw(im)
-    for y in range(im.height):
-        draw.line((0,y,1920,y),fill=(10+i,28+y//20,50+y//10))
-    draw.text((95,120), 'FULL TIME', font=font)
-    draw.text((95,340), f'North {i+1}   {i%4} - {(i+2)%3}   South {i+1}',font=font)
-    draw.text((95,810), 'Synthetic match replay',font=font)
+    from poster import draw_poster
     name = f'{kind}-{i+1:02}.png'
-    im.save(out/name,optimize=True)
+    match = dict(home=f'北方联队 {i+1}', away=f'南方联队 {i+1}', league='模拟联赛',
+                 score=f'{i%4} - {(i+2)%3}', kickoff='2026-12-06T14:00',
+                 photos=[], timeline=[], impact='主队与客队积分已按本轮模拟结果更新。',
+                 standings=['北方联队  十二场  二十一分', '南方联队  十二场  十八分'])
+    draw_poster(match, '2026-12-06', out/name, None, '')
     with Image.open(out/name) as check: check.verify()
     cards.append(name)
 if kind == 'daily':
