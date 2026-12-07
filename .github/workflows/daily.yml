@@ -11,7 +11,20 @@ env:
   KIND: daily
   PAIR: ${{ inputs.pair }}
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python build.py "$KIND" "$PAIR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: delta
+          path: delta
   publish:
+    needs: prepare
     concurrency:
       group: football-daily
       queue: max
@@ -24,11 +37,10 @@ jobs:
       id-token: write
     environment: github-pages
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/download-artifact@v4
         with:
-          python-version: '3.12'
-      - run: python build.py "$KIND" "$PAIR"
+          name: delta
+          path: delta
       - uses: actions/checkout@v4
         with:
           ref: main
