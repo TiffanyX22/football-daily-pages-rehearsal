@@ -11,8 +11,19 @@ env:
   KIND: madrid
   PAIR: ${{ inputs.pair }}
 jobs:
-  prepare:
+  publish:
+    concurrency:
+      group: football-daily
+      queue: max
+      cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
+    environment: github-pages
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,29 +40,6 @@ jobs:
             curl -fsSL --retry 2 "https://raw.githubusercontent.com/TiffanyX22/football-daily/39094af78933a4a987f094f47864ee0693e747bd/$file" -o "$file"
           done
       - run: python build.py "$KIND" "$PAIR"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: delta
-          path: delta
-  publish:
-    needs: prepare
-    concurrency:
-      group: football-daily
-      queue: max
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 6
-    permissions:
-      actions: read
-      contents: write
-      pages: write
-      id-token: write
-    environment: github-pages
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: delta
-          path: delta
       - uses: actions/checkout@v4
         with:
           ref: main
